@@ -1,0 +1,13 @@
+android/build/
+*.apk
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+.local/
+__pycache__/
+*.pyc
+*.sqlite3*
+.DS_Store
