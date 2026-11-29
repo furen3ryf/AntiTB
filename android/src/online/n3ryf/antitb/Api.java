@@ -6,7 +6,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 final class Api {
-    static final String VERSION="1.0.1";
     static final String BASE="https://zcp.n3ryf.online";
     static final String CHANNEL="https://t.me/gdezcp";
     static final class Failure extends Exception {
@@ -17,7 +16,7 @@ final class Api {
         if(!path.startsWith("/api/"))throw new IllegalArgumentException("API path required");
         HttpURLConnection connection=(HttpURLConnection)new URL(BASE+path).openConnection();
         connection.setRequestMethod(method);connection.setConnectTimeout(15000);connection.setReadTimeout(25000);connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("Accept","application/json");connection.setRequestProperty("User-Agent","AntiTB-Android/"+VERSION);
+        connection.setRequestProperty("Accept","application/json");connection.setRequestProperty("User-Agent","AntiTB-Android/1.0.0");
         if(bearer!=null&&!bearer.isEmpty())connection.setRequestProperty("Authorization","Bearer "+bearer);
         if(cookie!=null&&!cookie.isEmpty())connection.setRequestProperty("Cookie",cookie);
         if(csrf!=null){connection.setRequestProperty("X-CSRF-Token",csrf);connection.setRequestProperty("Origin",BASE);}
