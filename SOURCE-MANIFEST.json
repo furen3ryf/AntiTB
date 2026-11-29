@@ -1,19 +1,19 @@
 {
   ".gitignore": "55c4b1e7d584282afb444de326e3b039e9b5f4b081786ae650eb80b180d4501a",
-  "README.md": "8a3bea1df1162dcb447323e733e871068554e9f1106e69ad77c89d32bf6af1e4",
-  "android/AndroidManifest.xml": "64caf580b953eaf69150e80bc068d7f999ec51e7e70977c2cd8bcc75d428fbc0",
+  "README.md": "072e10d1211100ae89e9039c3db4e5979bc550220d1cfcfa051101ce0ba7abb5",
+  "android/AndroidManifest.xml": "747aa4b93f6ef367d5881547ee11c109a8f1fdfc69f6d9cd03668bff5ddec05f",
   "android/build.py": "624f2932abb35db6d5bbdb89082fbefae73b902ea0fa204e7201c4f36164a36d",
-  "docs/API.md": "c56de7a6ada6e2dd83045397594c4f71ac0e43ad3ce89cc145e38c5884a38aed",
+  "android/res/drawable/ic_notification.xml": "3a24e154c2eace73a8a68a2e6a1eb9e6029d5dec1067bef8ce36c426de1f9177",
   "android/res/drawable/icon_background.xml": "d2b1bcfe290464e7e2f5ff8b9b4098a178f5c4094f7ac7a41fb3f12e56b536c1",
   "android/res/drawable/icon_foreground.xml": "e541d027272404ed101dc8999df1695e28969102511168dceb8c98467250f1e3",
-  "android/res/drawable/ic_notification.xml": "3a24e154c2eace73a8a68a2e6a1eb9e6029d5dec1067bef8ce36c426de1f9177",
   "android/res/mipmap-anydpi-v26/ic_launcher.xml": "aa8f20afde3daa0cfaf37c2514964d3682dca236e9f36d8ca1bc2da660ec5f63",
   "android/res/values/strings.xml": "a09a613c67618f62f6a7181f977516e9852f52866b3e8728c5a6159c597c5c3b",
-  "android/res/values/styles.xml": "f0effd91e0879da2477ac9c25702c3db56ff8c5cffbb80681798b1a5a1d6dff6",
+  "android/res/values/styles.xml": "219d31c62bf0bbb16fc624c3a5f619d8c80a0a225c24bffca716cd6d5873976c",
   "android/src/online/n3ryf/antitb/AnnouncementJob.java": "bcbd8a87aa4a52283118f84c0ddb916c190f8edef666988276938dc9ae43f543",
-  "android/src/online/n3ryf/antitb/Api.java": "91eb05f72ca9d69456533a6c63fab0a71ba07f840a92e0474e2bd00e755f3597",
+  "android/src/online/n3ryf/antitb/Api.java": "484609c475eae64a2b855bd9c5212836d6d5bf056da17786f57e40e0084f5684",
   "android/src/online/n3ryf/antitb/GeoController.java": "5f147e540d0e7ae0a2b7fab47905047ac0cd8e7c4b5a9478ec8df2188e637cf4",
-  "android/src/online/n3ryf/antitb/MainActivity.java": "232927f57e3f0c4d8cfcb44ca0d6e2296ebd378ec2ae4a62226bed7a5c75c77b",
+  "android/src/online/n3ryf/antitb/MainActivity.java": "2762e0e741128b69717fd6d3554987994b4b086c85a8c227d04ffa720939f1ab",
   "android/src/online/n3ryf/antitb/Notifier.java": "90055db5ff0d6266c0d36488d292bb85273d2f7c6a47220e71573b32ce730149",
-  "android/src/online/n3ryf/antitb/Vault.java": "12e07b43a8280accf0a15c172edc75c5fd64cfa01dce960ddde8c0e56cc25e42"
+  "android/src/online/n3ryf/antitb/Vault.java": "12e07b43a8280accf0a15c172edc75c5fd64cfa01dce960ddde8c0e56cc25e42",
+  "docs/API.md": "07256f99195541cded9d4fb3124fdb707fbf02272eeaf2fd673dbf944cffb5bd"
 }

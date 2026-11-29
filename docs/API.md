@@ -19,13 +19,15 @@
 | GET | `/api/android/events?after=N` | Новые рассылки с курсором |
 | POST | `/api/android/logout` | Отзыв устройства и связанных сессий |
 
-Позиция содержит `latitude`, `longitude`, `accuracy`, `timestamp` (миллисекунды), уникальный `client_key`. Публикацию делает веб-интерфейс через `/api/reports` с cookie, CSRF, категориями, ключом идемпотентности и полученной нативной позицией. Сервер проверяет расстояние до станции, точность, время, блокировки и согласие. Администраторы могут отправлять замечания без GPS.
+Позиция содержит `latitude`, `longitude`, `accuracy`, `timestamp` (миллисекунды), уникальный `client_key`. Публикацию делает веб-интерфейс через `/api/reports` с cookie, CSRF, категориями, ключом идемпотентности и полученной нативной позицией. Сервер проверяет расстояние до станции (обычно до 2 км), точность (до 500 м), время (до 120 секунд), блокировки и согласие. Для свежей геопозиции внутри серверной геозоны аэропорта Шереметьево ограничение расстояния до станции снимается; остальные проверки сохраняются. Администраторы могут отправлять замечания без GPS.
 
 ## JavaScript-мост
 
 WebView предоставляет объект `window.AndroidApp`. Действия разрешены только при открытом доверенном HTTPS-адресе карты. Внешние ссылки открываются через Android. Нативный токен не передаётся JavaScript-коду.
 
-Методы: `getState`, `onAuthenticated`, `requestLocation(id)`, `configureLocation`, `stopLocation`, `notificationSettings`, `copyText`, `panic`, `logout`.
+Методы: `getState`, `setTheme(value)`, `onAuthenticated`, `requestLocation(id)`, `configureLocation`, `stopLocation`, `notificationSettings`, `copyText`, `panic`, `logout`.
+
+`getState()` возвращает JSON, включая `theme` (`dark` или `light`) и версию приложения. `setTheme("light")` / `setTheme("dark")` сохраняет оформление в отдельном хранилище `antitb_appearance`, обновляет системные панели и нативный интерфейс. Тема сохраняется при обычном выходе из аккаунта. Сам веб-интерфейс применяет CSS-тему до отрисовки страницы и синхронизирует её через этот мост; системное автоматическое затемнение WebView отключено.
 
 Обратные вызовы карты: `__antiTBAuthenticated`, `__antiTBAuthFailed`, `__antiTBLocationResult(id,position,error)`, `__antiTBStateChanged`, `__antiTBFocusStation`, `__antiTBBack`.
 
