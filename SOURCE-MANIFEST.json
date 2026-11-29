@@ -1,6 +1,6 @@
 {
   ".gitignore": "55c4b1e7d584282afb444de326e3b039e9b5f4b081786ae650eb80b180d4501a",
-  "README.md": "e135e3959695bed92c37592bce437f6f84314048812ec06baccb14e2dba035e4",
+  "README.md": "9c8d0f4bd807f61edfce655624131d65b079f55b152bf8415418ba943be9b7e6",
   "android/AndroidManifest.xml": "64caf580b953eaf69150e80bc068d7f999ec51e7e70977c2cd8bcc75d428fbc0",
   "android/build.py": "624f2932abb35db6d5bbdb89082fbefae73b902ea0fa204e7201c4f36164a36d",
   "android/res/drawable/ic_notification.xml": "3a24e154c2eace73a8a68a2e6a1eb9e6029d5dec1067bef8ce36c426de1f9177",
@@ -15,5 +15,5 @@
   "android/src/online/n3ryf/antitb/MainActivity.java": "232927f57e3f0c4d8cfcb44ca0d6e2296ebd378ec2ae4a62226bed7a5c75c77b",
   "android/src/online/n3ryf/antitb/Notifier.java": "90055db5ff0d6266c0d36488d292bb85273d2f7c6a47220e71573b32ce730149",
   "android/src/online/n3ryf/antitb/Vault.java": "12e07b43a8280accf0a15c172edc75c5fd64cfa01dce960ddde8c0e56cc25e42",
-  "docs/API.md": "b5251d530d07e2acb39bbac328acf034f1f8eae7ac277654521fc0d2555fded3"
+  "docs/API.md": "3dcc7c19cb9a88992fa937cc3830f1b883b6e8ab70521a1137f2af5daa5ec3b9"
 }
