@@ -1,6 +1,7 @@
 {
   ".gitignore": "55c4b1e7d584282afb444de326e3b039e9b5f4b081786ae650eb80b180d4501a",
-  "android/AndroidManifest.xml": "63ab7be2c447a5246a1b595a72581c5a6dd7258f99b247da56f79bafcea0d806",
+  "README.md": "4a199ae3e22fd248df47e83ab3222386eb56adcda2af8361a863774b6799b09d",
+  "android/AndroidManifest.xml": "3fc166e018a6b119ed1e8e7bca0f7a5a135359f94fa3b082e71c9b06ea029a48",
   "android/build.py": "9c9d2a55bcfa466e3b17b974810d4b70bf73bf7a88d8c566e138d228a9cc892c",
   "android/res/drawable/ic_notification.xml": "3a24e154c2eace73a8a68a2e6a1eb9e6029d5dec1067bef8ce36c426de1f9177",
   "android/res/drawable/icon_background.xml": "d2b1bcfe290464e7e2f5ff8b9b4098a178f5c4094f7ac7a41fb3f12e56b536c1",
@@ -12,14 +13,16 @@
   "android/src/online/n3ryf/antitb/Api.java": "98157977ee7fbf94744860ccd18e9c258432637b9d2868aa8594d94a302fbb20",
   "android/src/online/n3ryf/antitb/AppUpdater.java": "4861c34b0650f5c8afd623324bb4a0e38b215141fad70fc66e08491270f2b938",
   "android/src/online/n3ryf/antitb/GeoController.java": "5f147e540d0e7ae0a2b7fab47905047ac0cd8e7c4b5a9478ec8df2188e637cf4",
-  "android/src/online/n3ryf/antitb/MainActivity.java": "508794a1a5498e729f8d5da5a76a2ed62086bf74ecd31e45a62c75283bd58468",
+  "android/src/online/n3ryf/antitb/MainActivity.java": "6ea70ed0855777b8eb699e5f2e4ecf94d0733cd69514a112550236b8fdf8a09a",
+  "android/src/online/n3ryf/antitb/NavigationProgress.java": "6be0c127960c8442efba3c85057bb6a999f19fac20a7bbdb95bfa68915a951e4",
+  "android/src/online/n3ryf/antitb/NavigationService.java": "cafcc2958e43f7c3a685df69188826b30dd57a9d5fca469e67e25df35d551537",
   "android/src/online/n3ryf/antitb/Notifier.java": "a0b2e92b8f30d5a9168fbcc586e23af8de112ee611ead9c900f8d3c0ca7ea965",
   "android/src/online/n3ryf/antitb/UpdateFileProvider.java": "f1847c40b67ee187dab4419aa30b7363ec83e39996a7c0ec248a54fdfb91e966",
   "android/src/online/n3ryf/antitb/UpdatePolicy.java": "41bc501efb6af050a1e97e17b97c7a13451afd00aa4acaa256a35e59dd523568",
   "android/src/online/n3ryf/antitb/Vault.java": "12e07b43a8280accf0a15c172edc75c5fd64cfa01dce960ddde8c0e56cc25e42",
-  "android/tests/run.py": "299439a51acc4e1cfcab266afb23d4dfb7b56cd91867829eae0abe3f55576338",
-  "android/tests/test_build.py": "e6e6fa8e186d45a78a5569802cef37032c77efae72112e53197a0e16d32cdb94",
+  "android/tests/NavigationProgressTest.java": "c92dc70139e3ba42ed11f194327dc531ee3c2a47952d5bed020d5d2a6e876642",
   "android/tests/UpdatePolicyTest.java": "e8a2ca871c12727bdb0f9d3059cf4702e4eae395e21ba5a19a29f15552a8cdc1",
-  "docs/API.md": "6d9b4d886b18a1407b6aa77e2eed42aa162d0f3eeadf18be81a4222dd06bf38c",
-  "README.md": "b6e62beda0bc343fc80c93f915812f9d6099aa76b03bcae4289c07f9362289ac"
+  "android/tests/run.py": "0b4eba9443a76fe506696df5d88a9ddcee5fec1e03a9d36305e3042c770c5213",
+  "android/tests/test_build.py": "e6e6fa8e186d45a78a5569802cef37032c77efae72112e53197a0e16d32cdb94",
+  "docs/API.md": "5a42d70d99ff00725a197cc8a7302eaa869826628edfd6367df28ab438f372ab"
 }

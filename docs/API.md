@@ -1,56 +1,61 @@
-# Сервер и JavaScript-мост
+# Сервер и JavaScript-мост 1.3.0
 
-Базовый URL задаётся в `Api.BASE`: `https://ozxyr.cc`. Android-клиент использует ту же карту, что сайт. URL приложения не является секретом; секретные токены в исходниках отсутствуют. Для собственного сервера потребуется соответствующий веб-интерфейс и реализация API.
+Базовый адрес `https://ozxyr.cc`, пакет `online.n3ryf.antitb`.
+В репозитории находится нативный клиент. Для собственного сервера нужен
+соответствующий веб-интерфейс и API; URL сервиса не является секретом.
 
-## Вход и устройство
+## Вход и устройства
 
-1. В WebView пользователь подтверждает одноразовый код через Telegram-бота. Сайт сохраняет Secure/HttpOnly cookie сессии.
-2. `GET /api/me` возвращает пользователя, CSRF и источник сессии.
-3. `POST /api/android/enroll` с cookie, Origin и CSRF регистрирует `installation_id` и версию, возвращает отдельный токен устройства. Сервер привязывает cookie-сессию к установке.
-4. Нативный токен используется как Bearer, хранится в Android Keystore в зашифрованном виде.
+Вход начинается в WebView с кода через бота. `GET /api/me` возвращает пользователя,
+CSRF и источник сессии. `POST /api/android/enroll` использует cookie, Origin и CSRF,
+привязывает installation_id к аккаунту и выдаёт отдельный токен устройства.
+Bearer хранится в Android Keystore, JavaScript его не получает.
+`POST /api/android/session` восстанавливает HttpOnly cookie по нативному Bearer.
 
-## Нативные методы API
+Основные нативные пути: `/api/android/active`, `/consent`, `/location`, `/logout`
+(с общим префиксом `/api/android`), GET `/api/android/events?after=N`.
+Обычная геопозиция передаётся с reason=open/interval только при сохранённом согласии.
+Устройства и серверные сессии проверяются при каждом защищённом действии.
 
-| Метод | Путь | Назначение |
-|---|---|---|
-| POST | `/api/android/active` | Открытие приложения, учёт использования, состояние согласия |
-| POST | `/api/android/consent` | `enabled` и `consent_version=android-location-v1` |
-| POST | `/api/android/location` | Свежая позиция, `request_key`, причина `open` или `interval` |
-| GET | `/api/android/events?after=N` | Новые рассылки с курсором |
-| POST | `/api/android/logout` | Отзыв устройства и связанных сессий |
+## Навигатор
 
-Позиция содержит `latitude`, `longitude`, `accuracy`, `timestamp` (миллисекунды), уникальный `client_key`. Публикацию делает веб-интерфейс через `/api/reports` с cookie, CSRF, категориями, ключом идемпотентности и полученной нативной позицией. Сервер проверяет расстояние до станции (обычно до 2 км), точность (до 500 м), время (до 120 секунд), блокировки и согласие. Для свежей геопозиции внутри серверной геозоны аэропорта Шереметьево ограничение расстояния до станции снимается; остальные проверки сохраняются. Геопозиция обязательна также для администраторов. `/api/reports` возвращает `received`, `published` либо отказ; при ожидании публикации в канал ещё нет. Статус автора: `/api/reports/pending?request_key=...`.
+Все данные навигатора требуют администратора, включённой беты и уведомлений.
+План: GET `/api/admin/navigation/plan?from=<station_id>&to=<station_id>` по cookie.
+Приватный UI: `/api/admin/navigation-ui.mjs`; публичного маршрута модуля нет.
 
-## JavaScript-мост
+Для Android используются POST `/api/android/navigation/start`, `/location`, `/stop`
+с Bearer (полный префикс перед каждым действием). Веб-эквиваленты начинаются с
+`/api/admin/navigation/` и требуют cookie, Origin и CSRF. Остановить свою поездку
+можно также после отключения беты.
 
-WebView предоставляет объект `window.AndroidApp`. Действия разрешены только при открытом доверенном HTTPS-адресе карты. Внешние ссылки открываются через Android. Нативный токен не передаётся JavaScript-коду.
+Начало принимает `plan_id` из результата планировщика,
+`consent_version=navigation-location-v1`, `options` с булевыми ключами
+voice/approach/arrival/transfer/boarding/short_names. Выбор ограничен владельцем,
+имеет срок и повторно сверяется с расписанием. Ответ содержит session_id, plan,
+options. Начатый фоновой сервис получает только этот фиксированный контракт.
 
-Методы: `getState`, `onAuthenticated`, `requestLocation(id)`, `configureLocation`, `stopLocation`, `notificationSettings`, `copyText`, `panic`, `logout`.
+Точка: session_id, progress_index, client_key и position с latitude/longitude,
+accuracy, timestamp (миллисекунды). История приватная и доступна только администраторам.
+Ответ может содержать обновлённый plan при изменении времени; needs_replan и warning
+останавливают устаревшие подсказки при отмене или невозможной пересадке.
+Остановка принимает session_id. Удаление истории отзывает активные поездки.
 
-В исходной версии 1.0.0 `getState()` возвращает JSON версии и состояния разрешений. Темы и сообщения работают в загружаемом веб-интерфейсе; нативные диалоги используют исходную тёмную тему 1.0.0.
+## Мост
 
-Обратные вызовы карты: `__antiTBAuthenticated`, `__antiTBAuthFailed`, `__antiTBLocationResult(id,position,error)`, `__antiTBStateChanged`, `__antiTBFocusStation`, `__antiTBBack`.
+`window.AndroidApp` доступен только на доверенном HTTPS-адресе. Методы:
+getState, onAuthenticated, requestLocation(id), configureLocation, stopLocation,
+notificationSettings, copyText, panic, logout, installUpdate, openDownloadPage,
+startNavigation(requestJson), stopNavigation, updateNavigationOptions(optionsJson).
+getState содержит версию, разрешения, update и navigation; токен не раскрывается.
+Для сопровождения требуется navigation_supported=true.
+Обратные вызовы включают __antiTBAuthenticated, __antiTBAuthFailed,
+__antiTBLocationResult, __antiTBStateChanged, __antiTBFocusStation, __antiTBBack.
 
-Отзыв согласия и удаление истории проверяются сервером; клиентское разрешение Android само по себе не заменяет серверное согласие.
+## Обновление
 
-## Отправленные сообщения (веб-интерфейс)
-
-- `GET /api/submissions/me` — собственные сообщения, статусы и обращения.
-- `POST /api/submissions/appeals` — обращение по своей заявке (`review_id`, `message`).
-- `GET /api/reports/pending?request_key=...` — статус отправки.
-
-Веб-действия используют текущую cookie, Origin и CSRF. Нативный код 1.0.0 для этих функций не меняется. Точная геопозиция автора не возвращается публичной лентой.
-
-
-## Обновление 1.2.0
-
-JS-мост `AndroidApp.getState()` возвращает version, version_code и состояние update.
-Проверка обновления запускается при открытии и возврате в приложение.
-Метод `AndroidApp.installUpdate()` не принимает URL/ключей.
-Дескриптор `GET /api/app-release` задаёт version, version_code, apk_url, sha256,
-size, mandatory_after. URL ограничен доверенным origin и шаблоном имени APK.
-Скачанный файл сверяется с дескриптором и подписью установленного приложения;
-понижения версии и смена package/signing identity отклоняются.
-
-Кэш публичной карты реализован веб-сервисом. Доступ к защищённым данным и действиям
-всегда проверяет сервер; локальный просмотр карты прав администратора не предоставляет.
+GET `/api/app-release` возвращает version, version_code, apk_url, sha256, size,
+mandatory_after. Последнее поле оставлено для совместимости; текущая публикация
+необязательная. Скачивание и установка — только по нажатию пользователя.
+APK URL привязан к origin и имени `/downloads/AntiTB-<version>.apk`.
+Размер, хэш, идентификатор пакета, версия и подпись проверяются до установщика.
+Понижение версии и смена подписи отклоняются. Android подтверждает установку.

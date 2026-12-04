@@ -25,6 +25,9 @@ def main():
         run('javac', '-encoding', 'UTF-8', '--release', '8', '-Xlint:-options', '-d', policy,
             ROOT / 'src/online/n3ryf/antitb/UpdatePolicy.java', ROOT / 'tests/UpdatePolicyTest.java')
         run('java', '-cp', policy, 'online.n3ryf.antitb.UpdatePolicyTest')
+        run('javac','-encoding','UTF-8','--release','8','-d',policy,
+            ROOT/'src/online/n3ryf/antitb/NavigationProgress.java',ROOT/'tests/NavigationProgressTest.java')
+        run('java','-cp',policy,'online.n3ryf.antitb.NavigationProgressTest')
         if args.sdk:
             sdk = args.sdk.resolve()
             tools = next(path.parent for path in [sdk / 'build-tools/36.0.0/aapt2', *sorted(sdk.glob('build-tools/*/aapt2'))] if path.is_file())

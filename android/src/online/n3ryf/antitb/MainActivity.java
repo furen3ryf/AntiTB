@@ -21,6 +21,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
+    private static java.lang.ref.WeakReference<MainActivity> navigationHost=new java.lang.ref.WeakReference<>(null);
+    static void navigationChanged(){MainActivity activity=navigationHost.get();if(activity!=null)activity.runOnUiThread(activity::notifyState);}
+    private JSONObject pendingNavigation;
     private ConnectivityManager connectivity;private ConnectivityManager.NetworkCallback connectivityCallback;private volatile boolean reconnectPending=false;
     private WebView web;private FrameLayout root;private LinearLayout offline;private GeoController geo;private AppUpdater updater;
     private final Handler handler=new Handler(Looper.getMainLooper());private final ExecutorService network=Executors.newFixedThreadPool(2);
@@ -32,7 +35,7 @@ public final class MainActivity extends Activity {
     private final Runnable eventsTick=new Runnable(){@Override public void run(){if(!foreground||panicked)return;network.execute(()->{try{Notifier.announcements(MainActivity.this);}catch(Exception ignored){}});handler.postDelayed(this,30000);}};
 
     @Override public void onCreate(Bundle saved){
-        super.onCreate(saved);getWindow().setStatusBarColor(Color.rgb(12,17,24));getWindow().setNavigationBarColor(Color.rgb(12,17,24));
+        super.onCreate(saved);navigationHost=new java.lang.ref.WeakReference<>(this);getWindow().setStatusBarColor(Color.rgb(12,17,24));getWindow().setNavigationBarColor(Color.rgb(12,17,24));
         root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(12,17,24));setContentView(root);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
         root.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
@@ -96,7 +99,7 @@ public final class MainActivity extends Activity {
     private void acceptIntent(Intent intent){String station=intent.getStringExtra("station");if(station!=null&&station.matches("[A-Za-z0-9_-]{1,80}"))pendingStation=station;}
     private void focusStation(){if(pendingStation!=null){web.evaluateJavascript("window.__antiTBFocusStation&&window.__antiTBFocusStation("+JSONObject.quote(pendingStation)+")",null);}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);acceptIntent(intent);focusStation();}
-    @Override protected void onResume(){super.onResume();foreground=true;openSampled=false;if(reconnectPending&&connectivity!=null&&connectivity.getActiveNetwork()!=null){reconnectPending=false;bootstrapAndLoad();}if(web!=null){web.onResume();web.resumeTimers();}if(updater!=null){updater.resume();updater.check();}notifyState();handler.removeCallbacks(geoTick);handler.postDelayed(geoTick,15*60*1000L);handler.removeCallbacks(eventsTick);handler.post(eventsTick);refreshNative();}
+    @Override protected void onResume(){super.onResume();foreground=true;openSampled=false;if(reconnectPending&&connectivity!=null&&connectivity.getActiveNetwork()!=null){reconnectPending=false;bootstrapAndLoad();}if(web!=null){web.onResume();web.resumeTimers();}if(updater!=null){updater.resume();updater.check();}notifyState();handler.removeCallbacks(geoTick);handler.postDelayed(geoTick,15*60*1000L);handler.removeCallbacks(eventsTick);handler.post(eventsTick);refreshNative();if(pendingNavigation!=null&&!syncingConsent&&consent()&&precise()){JSONObject request=pendingNavigation;pendingNavigation=null;handler.postDelayed(()->confirmNavigationStart(request),400);}}
     private void refreshNative(){
         final String token=Vault.token(this);if(panicked||syncingConsent||token.isEmpty())return;
         network.execute(()->{try{
@@ -108,16 +111,36 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){if(connectivity!=null&&connectivityCallback!=null)try{connectivity.unregisterNetworkCallback(connectivityCallback);}catch(Exception ignored){}boolean preserveUpdate=!panicked&&!isFinishing();foreground=false;panicked=true;loginGate.cancel();enrolling=false;if(updater!=null)updater.destroy(preserveUpdate);handler.removeCallbacksAndMessages(null);geo.cancel();if(chooser!=null)chooser.onReceiveValue(null);if(web!=null){web.removeJavascriptInterface("AndroidApp");web.destroy();web=null;}network.shutdown();super.onDestroy();}
     private boolean precise(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     private boolean consent(){return Vault.prefs(this).getBoolean("geo_consent",false);}
+    private void beginNavigation(String raw){
+        if(!foreground||panicked||!trusted()||dialogOpen)return;
+        if(NavigationService.isBusy()){notifyState();return;}
+        try{
+            if(raw==null||raw.length()>4096)throw new JSONException("Invalid navigation request");JSONObject payload=new JSONObject(raw);
+            if(!payload.getString("plan_id").matches("[a-f0-9]{32}")||!"navigation-location-v1".equals(payload.getString("consent_version")))throw new JSONException("Invalid navigation identity");
+            if(Vault.token(this).isEmpty()){NavigationService.reportError("Войдите в приложение заново.");return;}
+            if(!Notifier.allowed(this)){NavigationService.reportError("Для сопровождения включите уведомления приложения.");return;}
+            if(!consent()||!precise()){pendingNavigation=payload;askLocation();return;}
+            confirmNavigationStart(payload);
+        }catch(Exception invalid){NavigationService.reportError("Не удалось начать поездку. Постройте маршрут заново.");}
+    }
+    private void confirmNavigationStart(JSONObject payload){
+        if(panicked||!trusted())return;if(!foreground){pendingNavigation=payload;return;}if(dialogOpen)return;
+        dialogOpen=true;new AlertDialog.Builder(this).setTitle("Сопровождение поездки")
+            .setMessage("После запуска сопровождение продолжится в фоне. Примерно раз в 30 секунд приложение получает точную геопозицию для голосовых подсказок и сохраняет её на сервере; администраторы тоже видят эти точки. В уведомлении будет кнопка остановки. Русский голос должен быть установлен на устройстве.")
+            .setPositiveButton("Начать в фоне",(d,w)->{dialogOpen=false;if(!foreground||panicked)return;try{Intent service=new Intent(this,NavigationService.class).putExtra("request",payload.toString());startForegroundService(service);}catch(Exception denied){NavigationService.reportError("Android не разрешил фоновое сопровождение. Проверьте настройки приложения.");}})
+            .setNeutralButton("Настройки работы в фоне",(d,w)->{dialogOpen=false;startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));})
+            .setNegativeButton("Отмена",(d,w)->dialogOpen=false).setOnCancelListener(d->dialogOpen=false).show();
+    }
     private void askLocation(){
         if(!foreground||dialogOpen||panicked)return;dialogOpen=true;
         new AlertDialog.Builder(this).setTitle("Включить геолокацию?")
             .setMessage("Геолокация нужна для уведомлений о том, кто рядом: при открытии, отправке замечания и каждые 15 минут, пока приложение открыто. Администратор тоже может её увидеть. Отключение уведомлений не отключает геолокацию; остановить её можно в профиле.")
             .setPositiveButton("Включить",(d,w)->{dialogOpen=false;syncingConsent=true;Vault.prefs(this).edit().putBoolean("geo_prompt_seen",true).putBoolean("geo_consent",true).apply();if(!precise())requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);else authorizedLocation();})
-            .setNegativeButton("Позже",(d,w)->{dialogOpen=false;Vault.prefs(this).edit().putBoolean("geo_prompt_seen",true).putBoolean("geo_consent",false).apply();failPending("Для отправки замечания включите точную геолокацию в профиле.");askNotifications();})
-            .setOnCancelListener(d->{dialogOpen=false;failPending("Разрешение геолокации отменено.");}).show();
+            .setNegativeButton("Позже",(d,w)->{dialogOpen=false;pendingNavigation=null;Vault.prefs(this).edit().putBoolean("geo_prompt_seen",true).putBoolean("geo_consent",false).apply();failPending("Для отправки замечания включите точную геолокацию в профиле.");askNotifications();})
+            .setOnCancelListener(d->{dialogOpen=false;pendingNavigation=null;failPending("Разрешение геолокации отменено.");}).show();
     }
     private void authorizedLocation(){
-        syncConsent(true,()->{if(pendingReport!=null)reportLocation(pendingReport);else automaticLocation("open");notifyState();askNotifications();});
+        syncConsent(true,()->{if(pendingReport!=null)reportLocation(pendingReport);else automaticLocation("open");notifyState();if(pendingNavigation!=null){JSONObject request=pendingNavigation;pendingNavigation=null;handler.postDelayed(()->confirmNavigationStart(request),300);}else askNotifications();});
     }
     private void syncConsent(boolean enabled,Runnable complete){
         syncingConsent=true;if(Vault.token(this).isEmpty()){syncingConsent=false;complete.run();return;}
@@ -130,7 +153,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Разрешить",(d,w)->{dialogOpen=false;requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFICATION_PERMISSION);})
             .setNegativeButton("Позже",(d,w)->{dialogOpen=false;}).setOnCancelListener(d->dialogOpen=false).show();
     }
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==GPS_PERMISSION){if(precise())authorizedLocation();else{syncingConsent=false;Vault.prefs(this).edit().putBoolean("geo_consent",false).apply();failPending("Нужна точная геолокация. Разрешите её в настройках Первая помощь.");notifyState();askNotifications();}}}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==GPS_PERMISSION){if(precise())authorizedLocation();else{syncingConsent=false;pendingNavigation=null;Vault.prefs(this).edit().putBoolean("geo_consent",false).apply();failPending("Нужна точная геолокация. Разрешите её в настройках Первая помощь.");notifyState();askNotifications();}}}
     private JSONObject position(Location l,String key) throws JSONException{return new JSONObject().put("latitude",l.getLatitude()).put("longitude",l.getLongitude()).put("accuracy",l.getAccuracy()).put("timestamp",l.getTime()).put("client_key",key);}
     private void automaticLocation(String reason){
         if(!foreground||panicked||syncingConsent||!consent()||!precise()||Vault.token(this).isEmpty()||reason.equals("open")&&openSampled)return;
@@ -173,9 +196,9 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{if(!loginGate.complete(ticket))return;enrolling=false;if(panicked||web==null)return;web.evaluateJavascript("window.__antiTBAuthenticated&&window.__antiTBAuthenticated()",null);notifyState();focusStation();automaticLocation("open");});
         }catch(Exception e){runOnUiThread(()->{if(!loginGate.complete(ticket))return;enrolling=false;if(!panicked&&web!=null)web.evaluateJavascript("window.__antiTBAuthFailed&&window.__antiTBAuthFailed("+JSONObject.quote("Не удалось подключить приложение. Проверьте интернет и обновите страницу.")+")",null);});}});
     }
-    private void logoutNative(){loginGate.cancel();enrolling=false;if(updater!=null)updater.cancel();String token=Vault.token(this);geo.cancel();getSystemService(JobScheduler.class).cancelAll();Vault.clear(this);network.execute(()->{try{Api.request("POST","/api/android/logout",new JSONObject(),token,null,null);}catch(Exception ignored){}});notifyState();}
+    private void logoutNative(){pendingNavigation=null;NavigationService.stop(this);loginGate.cancel();enrolling=false;if(updater!=null)updater.cancel();String token=Vault.token(this);geo.cancel();getSystemService(JobScheduler.class).cancelAll();Vault.clear(this);network.execute(()->{try{Api.request("POST","/api/android/logout",new JSONObject(),token,null,null);}catch(Exception ignored){}});notifyState();}
     private void panic(){
-        if(panicked)return;panicked=true;foreground=false;loginGate.cancel();enrolling=false;if(updater!=null)updater.cancel();handler.removeCallbacksAndMessages(null);geo.cancel();
+        if(panicked)return;pendingNavigation=null;NavigationService.stop(this);panicked=true;foreground=false;loginGate.cancel();enrolling=false;if(updater!=null)updater.cancel();handler.removeCallbacksAndMessages(null);geo.cancel();
         String token=Vault.token(this);getSystemService(JobScheduler.class).cancelAll();getSystemService(NotificationManager.class).cancelAll();Vault.clear(this);
         network.execute(()->{try{Api.request("POST","/api/android/logout",new JSONObject(),token,null,null);}catch(Exception ignored){}});
         web.stopLoading();web.clearCache(true);web.clearHistory();web.clearFormData();WebStorage.getInstance().deleteAllData();
@@ -188,12 +211,16 @@ public final class MainActivity extends Activity {
 
     final class Bridge {
         @JavascriptInterface public String getState(){try{return new JSONObject().put("android",true).put("version",BuildConfig.VERSION_NAME).put("version_code",BuildConfig.VERSION_CODE).put("installation_id",Vault.prefs(MainActivity.this).getString("installation",""))
-            .put("location_enabled",consent()).put("precise",precise()).put("notifications_enabled",Notifier.allowed(MainActivity.this)).put("update",updater.state()).toString();}catch(Exception e){return "{}";}}
+            .put("location_enabled",consent()).put("precise",precise()).put("notifications_enabled",Notifier.allowed(MainActivity.this)).put("navigation_supported",true).put("navigation",NavigationService.state()).put("update",updater.state()).toString();}catch(Exception e){return "{}";}}
+        @JavascriptInterface public void startNavigation(String payload){runOnUiThread(()->beginNavigation(payload));}
+        @JavascriptInterface public void stopNavigation(){runOnUiThread(()->{if(trusted()){pendingNavigation=null;NavigationService.stop(MainActivity.this);}});}
+        @JavascriptInterface public void updateNavigationOptions(String value){if(value==null||value.length()>4096)return;runOnUiThread(()->{if(trusted())NavigationService.updateOptions(value);});}
+        @JavascriptInterface public void openDownloadPage(){runOnUiThread(()->{if(trusted())try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Api.BASE+"/download.html")));}catch(ActivityNotFoundException ignored){}});}
         @JavascriptInterface public void installUpdate(){runOnUiThread(()->{if(!panicked&&foreground&&trusted())updater.install();});}
         @JavascriptInterface public void onAuthenticated(){runOnUiThread(()->{if(trusted())authenticated();});}
         @JavascriptInterface public void requestLocation(String id){if(id==null||!id.matches("[A-Za-z0-9_-]{8,80}"))return;runOnUiThread(()->{if(trusted())reportLocation(id);});}
-        @JavascriptInterface public void configureLocation(){runOnUiThread(()->{if(!trusted())return;if(consent())new AlertDialog.Builder(MainActivity.this).setTitle("Геолокация включена").setMessage("Передача продолжается независимо от разрешения уведомлений, только пока приложение открыто.").setPositiveButton("Остановить",(d,w)->{Vault.prefs(MainActivity.this).edit().putBoolean("geo_consent",false).apply();geo.cancel();syncConsent(false,()->notifyState());}).setNegativeButton("Назад",null).show();else askLocation();});}
-        @JavascriptInterface public void stopLocation(){runOnUiThread(()->{if(!trusted())return;Vault.prefs(MainActivity.this).edit().putBoolean("geo_consent",false).apply();geo.cancel();syncConsent(false,()->notifyState());});}
+        @JavascriptInterface public void configureLocation(){runOnUiThread(()->{if(!trusted())return;if(consent())new AlertDialog.Builder(MainActivity.this).setTitle("Геолокация включена").setMessage("Обычные уведомления используют геолокацию при открытом приложении. Начатая поездка может продолжать сопровождение в фоне. Здесь можно остановить всю передачу.").setPositiveButton("Остановить",(d,w)->{Vault.prefs(MainActivity.this).edit().putBoolean("geo_consent",false).apply();geo.cancel();NavigationService.stop(MainActivity.this);pendingNavigation=null;syncConsent(false,()->notifyState());}).setNegativeButton("Назад",null).show();else askLocation();});}
+        @JavascriptInterface public void stopLocation(){runOnUiThread(()->{if(!trusted())return;Vault.prefs(MainActivity.this).edit().putBoolean("geo_consent",false).apply();geo.cancel();NavigationService.stop(MainActivity.this);pendingNavigation=null;syncConsent(false,()->notifyState());});}
         @JavascriptInterface public void notificationSettings(){runOnUiThread(()->{if(trusted())startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));});}
         @JavascriptInterface public void copyText(String text){if(text==null||text.length()>4096)return;runOnUiThread(()->{if(trusted())((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Первая помощь",text));});}
         @JavascriptInterface public void panic(){runOnUiThread(()->{if(trusted())MainActivity.this.panic();});}
