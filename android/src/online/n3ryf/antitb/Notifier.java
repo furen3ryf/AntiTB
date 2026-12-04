@@ -39,7 +39,7 @@ final class Notifier {
             JSONObject item=items.getJSONObject(i);String id=String.valueOf(item.get("id"));String pref="nearby-"+id;
             if(!allowed(c)||item.optDouble("expires",0)<=System.currentTimeMillis()/1000.0)continue;
             if(Vault.prefs(c).getBoolean(pref,false))continue;
-            show(c,pref,"nearby","АнтиТБ · рядом",item.getString("body"),item.getString("station_id"));
+            show(c,pref,"nearby","Первая помощь · рядом",item.getString("body"),item.getString("station_id"));
             Vault.prefs(c).edit().putBoolean(pref,true).apply();
         }
     }
